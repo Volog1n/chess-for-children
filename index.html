@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Шахматы для малышей</title>
+<style>
+/* ============================================
+   ШАХМАТЫ ДЛЯ МАЛЫШЕЙ
+   Одностраничное приложение для обучения ребёнка 7 лет
+   Весь CSS встроен — никаких внешних файлов
+   ============================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  /* Яркая дружелюбная палитра */
+  --yellow: #FFD93D;
+  --blue: #4FC3F7;
+  --green: #81C784;
+  --orange: #FFB74D;
+  --red: #EF5350;
+  --light: #FFF8E1;
+  --dark: #37474F;
+  --board-light: #FFF3C4;   /* светлая клетка */
+  --board-dark: #64B5F6;    /* тёмная клетка */
+  --highlight: #81C784;     /* подсветка возможного хода */
+}
+
+body {
+  font-family: "Comic Sans MS", "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(135deg, var(--yellow) 0%, var(--blue) 100%);
+  min-height: 100vh;
+  color: var(--dark);
+  overflow-x: hidden;
+}
+
+/* ---------- ЭКРАНЫ ---------- */
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 20px;
+  animation: fadeIn 0.4s ease;
+}
+.screen.active {
+  display: flex;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- ГЛАВНЫЙ ЭКРАН ---------- */
+.title-big {
+  font-size: clamp(32px, 8vw, 64px);
+  text-align: center;
+  margin: 30px 0 10px;
+  text-shadow: 3px 3px 0 #fff;
+  animation: wobble 2s ease-in-out infinite;
+}
+@keyframes wobble {
+  0%,100% { transform: rotate(-1deg); }
+  50%     { transform: rotate(1deg); }
+}
+.subtitle {
+  font-size: clamp(18px, 4vw, 28px);
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* ---------- КНОПКИ ---------- */
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: none;
+  border-radius: 24px;
+  padding: 18px 24px;
+  font-family: inherit;
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: bold;
+  color: var(--dark);
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+  transition: transform 0.15s, box-shadow 0.15s;
+  min-height: 70px;
+}
+.btn:hover  { transform: translateY(-3px); box-shadow: 0 9px 0 rgba(0,0,0,0.15); }
+.btn:active { transform: translateY(2px);  box-shadow: 0 3px 0 rgba(0,0,0,0.15); }
+.btn .icon  { font-size: clamp(30px, 7vw, 40px); }
+
+.btn-yellow { background: var(--yellow); }
+.btn-blue   { background: var(--blue); }
+.btn-green  { background: var(--green); }
+.btn-orange { background: var(--orange); }
+.btn-red    { background: var(--red); color: #fff; }
+
+/* Кнопка назад / вперёд */
+.nav-row {
+  display: flex;
+  gap: 14px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.nav-btn {
+  border: none;
+  border-radius: 16px;
+  padding: 14px 22px;
+  font-family: inherit;
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: bold;
+  cursor: pointer;
+  background: #fff;
+  color: var(--dark);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+  transition: transform 0.15s;
+  min-height: 60px;
+  min-width: 60px;
+}
+.nav-btn:hover  { transform: translateY(-2px); }
+.nav-btn:active { transform: translateY(1px); }
+
+/* Кнопка звука — плавающая в углу */
+.sound-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 100;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  font-size: 28px;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
+}
+.sound-toggle:hover { transform: scale(1.1); }
+
+/* ---------- РАЗДЕЛ «ФИГУРЫ» ---------- */
+.piece-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border-radius: 32px;
+  padding: 30px 24px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  margin-top: 20px;
+}
+.piece-img {
+  font-size: clamp(80px, 25vw, 140px);
+  line-height: 1;
+  animation: bounce 1.2s ease-in-out infinite;
+  cursor: pointer;
+  user-select: none;
+}
+@keyframes bounce {
+  0%,100% { transform: translateY(0); }
+  50%     { transform: translateY(-12px); }
+}
+.piece-name {
+  font-size: clamp(28px, 7vw, 40px);
+  font-weight: bold;
+}
+.piece-desc {
+  font-size: clamp(20px, 5vw, 26px);
+  text-align: center;
+  line-height: 1.4;
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 16px;
+  transition: background 0.2s;
+}
+.piece-desc:hover { background: var(--light); }
+
+/* Все надписи кликабельны — нажми, чтобы повторить вслух */
+.title-big, .subtitle, .section-title, .piece-name,
+.goal-card p, .game-info, .tip, .piece-desc { cursor: pointer; }
+
+.section-title {
+  font-size: clamp(26px, 6vw, 40px);
+  font-weight: bold;
+  margin: 10px 0;
+  text-align: center;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+/* ---------- ШАХМАТНАЯ ДОСКА ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: min(90vw, 480px);
+  height: min(90vw, 480px);
+  border: 6px solid #5D4037;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  margin-top: 14px;
+}
+.board.small {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  width: min(80vw, 340px);
+  height: min(80vw, 340px);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(26px, 7vw, 42px);
+  position: relative;
+  cursor: default;
+  transition: background 0.2s;
+  user-select: none;
+}
+.cell.light { background: var(--board-light); }
+.cell.dark  { background: var(--board-dark); }
+
+/* Подсветка возможного хода */
+.cell.hint::after {
+  content: "";
+  position: absolute;
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  background: var(--highlight);
+  opacity: 0.85;
+  animation: pulse 1s infinite;
+}
+.cell.hint { cursor: pointer; }
+@keyframes pulse {
+  0%,100% { transform: scale(1);   opacity: 0.85; }
+  50%     { transform: scale(1.15); opacity: 1; }
+}
+
+.cell.selected { outline: 4px solid var(--orange); outline-offset: -4px; }
+
+.piece-emoji { transition: transform 0.15s; pointer-events: none; }
+.cell:hover .piece-emoji { transform: scale(1.2) rotate(-5deg); }
+
+/* ---------- КНОПКИ ВЫБОРА ФИГУРЫ (раздел «Как ходят») */
+.piece-picker {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+}
+.pick-btn {
+  border: none;
+  border-radius: 16px;
+  width: 60px;
+  height: 60px;
+  font-size: 32px;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.12);
+  transition: transform 0.15s;
+}
+.pick-btn:hover  { transform: translateY(-2px); }
+.pick-btn.active { background: var(--orange); transform: scale(1.1); }
+
+/* ---------- ТЕКСТ-ПОДСКАЗКА ---------- */
+.tip {
+  font-size: clamp(20px, 5vw, 26px);
+  text-align: center;
+  background: rgba(255,255,255,0.85);
+  padding: 12px 20px;
+  border-radius: 20px;
+  margin-top: 14px;
+  cursor: pointer;
+  max-width: 480px;
+  line-height: 1.35;
+}
+
+/* ---------- ЦЕЛЬ ИГРЫ ---------- */
+.goal-card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 26px;
+  max-width: 480px;
+  width: 100%;
+  margin-top: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.goal-card .big-emoji { font-size: 80px; }
+.goal-card p { font-size: clamp(20px, 5vw, 26px); text-align: center; line-height: 1.4; }
+
+/* ---------- ИГРА: СЧЁТ / ПОБЕДА ---------- */
+.game-info {
+  display: flex;
+  gap: 20px;
+  font-size: clamp(20px, 5vw, 26px);
+  margin-top: 12px;
+  background: rgba(255,255,255,0.8);
+  padding: 10px 22px;
+  border-radius: 18px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.overlay.show { display: flex; }
+.overlay-box {
+  background: #fff;
+  border-radius: 30px;
+  padding: 36px 30px;
+  text-align: center;
+  max-width: 90vw;
+  animation: popIn 0.35s ease;
+}
+@keyframes popIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+.overlay-box .big-emoji { font-size: 80px; }
+.overlay-box h2 { font-size: clamp(28px, 7vw, 42px); margin: 12px 0; }
+
+/* Конфетти */
+.confetti {
+  position: fixed;
+  top: -20px;
+  font-size: 24px;
+  z-index: 300;
+  animation: fall linear forwards;
+  pointer-events: none;
+}
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(720deg); }
+}
+
+/* ---------- ПАРТИЯ С КОМПЬЮТЕРОМ ---------- */
+.btn-purple { background: #CE93D8; }
+
+/* Выбор уровня сложности */
+.level-picker {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lvl-btn {
+  border: none;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-family: inherit;
+  font-size: clamp(16px, 4vw, 20px);
+  font-weight: bold;
+  cursor: pointer;
+  background: #fff;
+  color: var(--dark);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.12);
+  transition: transform 0.15s;
+  min-height: 56px;
+}
+.lvl-btn:hover  { transform: translateY(-2px); }
+.lvl-btn.active { background: var(--orange); transform: scale(1.06); }
+
+/* Фигуры: белые — светлые с тёмной обводкой, чёрные — тёмные */
+.chess-piece { line-height: 1; pointer-events: none; }
+.chess-piece.w {
+  color: #fff;
+  -webkit-text-stroke: 1.5px #37474F;
+  text-shadow: 0 2px 3px rgba(0,0,0,0.35);
+}
+.chess-piece.b {
+  color: #1a1a1a;
+  text-shadow: 0 2px 3px rgba(0,0,0,0.35);
+}
+
+/* Подсказка-точка (пустая клетка) уже есть; для взятия — обводка кольцом */
+.cell.hint.occupied::after {
+  width: 86%;
+  height: 86%;
+  background: transparent;
+  border: 5px solid var(--green);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* Индикатор «компьютер думает» */
+.thinking { animation: thinkPulse 0.8s ease-in-out infinite; }
+@keyframes thinkPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* Король под шахом — красная подсветка клетки */
+.cell.in-check { background: rgba(239,83,80,0.65) !important; }
+
+/* ---------- ЭКРАН «ИГРА С КОМПЬЮТЕРОМ»: доска на весь экран ---------- */
+/* ВАЖНО: нужна ИМЕННО определённая height (а не только min-height).
+   Иначе у .board-wrap неопределённая высота, единицы cqh = 0 — и доска схлопывается. */
+#screen-chess {
+  height: 100vh;
+  height: 100dvh;            /* учитывает адресную строку на телефоне */
+  min-height: 0;
+  padding: 12px 16px;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+/* Верхняя и нижняя панели: всё в одну строку, переносится при нехватке места */
+.chess-top, .chess-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;             /* панели не сжимаются по высоте — кнопки не «помнутся» */
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  width: 100%;
+}
+
+/* Компактные размеры элементов панелей (габариты сжаты — больше места доске) */
+#screen-chess .section-title { margin: 0; font-size: clamp(20px, 3.4vh, 30px); }
+#screen-chess .game-info     { margin-top: 0; padding: 6px 16px; font-size: clamp(16px, 2.6vh, 22px); }
+#screen-chess .tip           { margin-top: 0; padding: 6px 14px; font-size: clamp(15px, 2.4vh, 20px); max-width: none; }
+#screen-chess .level-picker  { margin-top: 0; gap: 8px; }
+#screen-chess .nav-row       { margin-top: 0; gap: 10px; }
+#screen-chess .lvl-btn { min-height: 46px; padding: 8px 14px; font-size: clamp(14px, 2.2vh, 18px); }
+#screen-chess .nav-btn { min-height: 50px; padding: 8px 16px; font-size: clamp(15px, 2.4vh, 20px); }
+
+/* Резиновая область: забирает всё свободное место между панелями */
+.board-wrap {
+  flex: 1 1 auto;
+  min-height: 240px;          /* доска не схлопнется даже на низком экране */
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;       /* даёт единицы cqw/cqh для вписывания квадрата */
+}
+
+/* Доска: квадрат по меньшему из двух размеров области.
+   Запасной вариант для браузеров без контейнерных запросов: */
+#chessBoard {
+  width:  min(94vw, calc(100vh - 250px));
+  height: min(94vw, calc(100vh - 250px));
+  margin-top: 0;
+}
+@supports (width: 1cqw) {
+  #chessBoard {
+    width:  min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+  }
+  /* Размер фигур и обводок масштабируется вместе с доской, а не с экраном */
+  #chessBoard .cell { font-size: min(8.75cqw, 8.75cqh); }
+  #chessBoard .cell.selected { outline-width: 0.1em; outline-offset: -0.1em; }
+  #chessBoard .cell.hint.occupied::after { border-width: 0.12em; }
+  #chessBoard .chess-piece.w { -webkit-text-stroke-width: 0.035em; }
+}
+
+/* ---------- ПОДСВЕТКА ПОСЛЕДНЕГО ХОДА И АНИМАЦИЯ ---------- */
+/* Клетки «откуда» и «куда» последнего хода — оранжевая рамка,
+   у «куда» ещё и жёлтая заливка, чтобы ребёнок сразу видел ход компьютера */
+.cell.last-from, .cell.last-to {
+  box-shadow: inset 0 0 0 4px rgba(255,183,77,.95);
+}
+.cell.last-to {
+  background-image: linear-gradient(rgba(255,213,79,.4), rgba(255,213,79,.4));
+}
+/* Фигура «приземляется»: лёгкий пружинящий масштаб на клетке прибытия */
+.cell.last-to .chess-piece { animation: landPop .5s ease; }
+@keyframes landPop {
+  0%   { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+/* Летящая копия фигуры: плавно скользит от старой клетки к новой.
+   Сама фигура на клетке прибытия в это время спрятана (.anim-hidden). */
+.move-ghost {
+  position: fixed;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform .3s cubic-bezier(.25,.7,.3,1);
+  will-change: transform;
+}
+.chess-piece.anim-hidden { visibility: hidden; }
+
+/* ---------- ПАНЕЛЬ ДИАГНОСТИКИ ЗВУКА (кнопка «Проверить звук») ---------- */
+.diag {
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 420px;
+  width: 100%;
+  margin-top: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  text-align: left;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 400px) {
+  .btn { padding: 14px 18px; }
+  .pick-btn { width: 52px; height: 52px; font-size: 26px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Кнопка звука — видна на всех экранах -->
+<button class="sound-toggle" id="soundToggle" title="Вкл/выкл звук">🔊</button>
+
+<!-- ================= ГЛАВНЫЙ ЭКРАН ================= -->
+<section class="screen active" id="screen-menu">
+  <h1 class="title-big">♔ Шахматы для малышей ♔</h1>
+  <p class="subtitle">Нажми на любую надпись — и услышишь её! 👂</p>
+  <div class="menu-buttons">
+    <button class="btn btn-yellow" onclick="openPieces()">
+      <span class="icon">🦄</span> Фигуры
+    </button>
+    <button class="btn btn-blue" onclick="openMoves()">
+      <span class="icon">🚶</span> Как ходят
+    </button>
+    <button class="btn btn-green" onclick="openGoal()">
+      <span class="icon">🏁</span> Цель игры
+    </button>
+    <button class="btn btn-orange" onclick="openGame()">
+      <span class="icon">🎮</span> Играем
+    </button>
+    <button class="btn btn-purple" onclick="openChess()">
+      <span class="icon">🤖</span> Игра с компьютером
+    </button>
+    <button class="btn btn-blue" onclick="testSound()">
+      <span class="icon">🔊</span> Проверить звук
+    </button>
+  </div>
+  <!-- Диагностика звука: заполняется кнопкой «Проверить звук» -->
+  <div class="diag" id="soundStatus" style="display:none"></div>
+</section>
+
+<!-- ================= РАЗДЕЛ «ФИГУРЫ» ================= -->
+<section class="screen" id="screen-pieces">
+  <h2 class="section-title">Фигуры</h2>
+  <div class="piece-card">
+    <div class="piece-img" id="pieceImg" onclick="speakCurrentPiece()">♟️</div>
+    <div class="piece-name" id="pieceName">Пешка</div>
+    <div class="piece-desc" id="pieceDesc"></div>
+  </div>
+  <div class="nav-row">
+    <button class="nav-btn" onclick="prevPiece()">← Назад</button>
+    <button class="nav-btn" onclick="goMenu()">🏠 Меню</button>
+    <button class="nav-btn" onclick="nextPiece()">Дальше →</button>
+  </div>
+</section>
+
+<!-- ================= РАЗДЕЛ «КАК ХОДЯТ» ================= -->
+<section class="screen" id="screen-moves">
+  <h2 class="section-title">Как ходят</h2>
+  <div class="piece-picker" id="movePicker"></div>
+  <div class="board" id="movesBoard"></div>
+  <div class="tip" id="movesTip">Нажми на фигуру — и увидишь, куда она ходит!</div>
+  <div class="nav-row">
+    <button class="nav-btn" onclick="goMenu()">🏠 Меню</button>
+  </div>
+</section>
+
+<!-- ================= РАЗДЕЛ «ЦЕЛЬ ИГРЫ» ================= -->
+<section class="screen" id="screen-goal">
+  <h2 class="section-title">Цель игры</h2>
+  <div class="goal-card">
+    <div class="big-emoji">🤴</div>
+    <p id="goalText1">Поймай короля! 👑</p>
+    <p id="goalText2">Если королю грозит опасность — это <b>шах</b>. ⚠️</p>
+    <p id="goalText3">Если король нигде не спрячется — это <b>мат</b>. Мат = победа! 🎉</p>
+  </div>
+  <div class="nav-row">
+    <button class="nav-btn" onclick="demoShah()">▶ Показать шах</button>
+    <button class="nav-btn" onclick="demoMat()">▶ Показать мат</button>
+    <button class="nav-btn" onclick="goMenu()">🏠 Меню</button>
+  </div>
+  <div class="board" id="goalBoard" style="display:none; margin-top:16px;"></div>
+</section>
+
+<!-- ================= РАЗДЕЛ «ИГРАЕМ» ================= -->
+<section class="screen" id="screen-game">
+  <h2 class="section-title">Играем! 🎮</h2>
+  <div class="game-info">
+    <span data-nospeak>⭐ Уровень: <b id="gameLevel">1</b></span>
+    <span data-nospeak>🏅 Побед: <b id="gameWins">0</b></span>
+  </div>
+  <div class="board small" id="gameBoard"></div>
+  <div class="tip" id="gameTip">Сходи ферзём и поймай короля!</div>
+  <div class="nav-row">
+    <button class="nav-btn" onclick="resetGame()">🔄 Ещё раз</button>
+    <button class="nav-btn" onclick="goMenu()">🏠 Меню</button>
+  </div>
+</section>
+
+<!-- ================= РАЗДЕЛ «ИГРА С КОМПЬЮТЕРОМ» ================= -->
+<section class="screen" id="screen-chess">
+  <!-- Верхняя панель: заголовок, статус, счёт и подсказка -->
+  <div class="chess-top">
+    <h2 class="section-title">Игра с компьютером 🤖</h2>
+    <div class="game-info">
+      <span>🎯 <b id="chessStatus">Твой ход</b></span>
+      <span data-nospeak>🏁 Счёт: <b id="chessScore">0 : 0</b></span>
+    </div>
+    <div class="tip" id="chessTip">Нажми свою фигуру, потом — клетку хода</div>
+  </div>
+
+  <!-- Резиновая область: доска занимает всё свободное место по высоте -->
+  <div class="board-wrap">
+    <div class="board" id="chessBoard"></div>
+  </div>
+
+  <!-- Нижняя панель: уровень и кнопки управления -->
+  <div class="chess-bottom">
+    <div class="level-picker" id="levelPicker">
+      <button class="lvl-btn active" data-level="1">🟢 Лёгкий</button>
+      <button class="lvl-btn" data-level="2">🟡 Средний</button>
+      <button class="lvl-btn" data-level="3">🔴 Сложный</button>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="newChessGame()">🔄 Новая партия</button>
+      <button class="nav-btn" onclick="surrenderChess()">🏳️ Сдаться</button>
+      <button class="nav-btn" onclick="goMenu()">🏠 Меню</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ОВЕРЛЕЙ ПОБЕДЫ ================= -->
+<div class="overlay" id="winOverlay">
+  <div class="overlay-box">
+    <div class="big-emoji">🎉</div>
+    <h2>Молодец!</h2>
+    <p style="font-size:22px; margin-bottom:18px;">Ты поймал короля!</p>
+    <button class="btn btn-green" onclick="nextRound()" style="margin:0 auto;">▶ Ещё раз</button>
+  </div>
+</div>
+
+<!-- ================= ОВЕРЛЕЙ РЕЗУЛЬТАТА ПАРТИИ ================= -->
+<div class="overlay" id="chessOverlay">
+  <div class="overlay-box">
+    <div class="big-emoji" id="chessOverlayEmoji">🎉</div>
+    <h2 id="chessOverlayTitle">Молодец!</h2>
+    <p id="chessOverlayText" style="font-size:22px; margin-bottom:18px;">Ты выиграл!</p>
+    <button class="btn btn-green" onclick="newChessGame()" style="margin:0 auto;">▶ Ещё партия</button>
+  </div>
+</div>
+
+<script src="voices/voices.js"></script>
+<script>
+/* ============================================================
+   ШАХМАТЫ ДЛЯ МАЛЫШЕЙ — JavaScript
+   Разделы:
+   1. Звук (SpeechSynthesis + Web Audio API эффекты)
+   2. Навигация по экранам
+   3. Раздел «Фигуры»
+   4. Раздел «Как ходят» (интерактивная доска 8×8)
+   5. Раздел «Цель игры» (демонстрация шах/мат)
+   6. Мини-игра «Поймай короля» (доска 4×4 → растёт)
+   ============================================================ */
+
+// ============================================================
+// 1. ЗВУК
+// ============================================================
+let soundOn = true;
+const soundToggleBtn = document.getElementById('soundToggle');
+
+soundToggleBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundToggleBtn.textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) playSound('click');
+  // Остановить текущую речь при выключении (и запись, и синтез)
+  if (!soundOn) stopVoice();
+});
+
+// --- Разблокировка звука первым касанием (политика браузеров) ---
+// Браузеры запрещают звук и речь до первого действия пользователя.
+// Заставки нет: разблокировка происходит незаметно при первом же
+// касании/клике в любом месте страницы.
+let soundUnlocked = false;
+function unlockSound() {
+  if (soundUnlocked) return;
+  soundUnlocked = true;
+  getAudioCtx();                            // 1. создаём и размораживаем аудио-контекст
+  if ('speechSynthesis' in window) {
+    pickRuVoice();                          // 2. подбираем русский голос
+    // 3. «прогрев» синтеза речи тихой пустой фразой — иначе первая настоящая
+    //    фраза в некоторых браузерах (мобильный Safari) молчит
+    try {
+      const warm = new SpeechSynthesisUtterance(' ');
+      warm.volume = 0.01;
+      if (ruVoice) warm.voice = ruVoice;
+      window.speechSynthesis.speak(warm);
+    } catch(e) { /* синтез недоступен — не мешаем дальше */ }
+  }
+}
+// Первое касание/клик в любом месте страницы разблокирует звук
+document.addEventListener('click', unlockSound, { once: true });
+document.addEventListener('touchstart', unlockSound, { once: true, passive: true });
+
+// --- Выбор русского голоса ---
+// Браузер отдаёт список голосов не сразу, поэтому перечитываем его
+// и при изменении (onvoiceschanged). Женские голоса звучат мягче для детей.
+let ruVoice = null;
+function pickRuVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices() || [];
+  ruVoice =
+    voices.find(v => v.lang.toLowerCase().startsWith('ru') && /irina|milena|katya|alena|female/i.test(v.name)) ||
+    voices.find(v => v.lang.toLowerCase().startsWith('ru')) ||
+    null;
+}
+if ('speechSynthesis' in window) {
+  pickRuVoice();
+  window.speechSynthesis.onvoiceschanged = pickRuVoice;   // голоса дозагрузились — выбрать снова
+}
+
+// --- Статус звука на заставке: показывает, что найдено, а что нет ---
+function updateSoundStatus() {
+  const el = document.getElementById('soundStatus');
+  if (!el) return;
+  const lines = [];
+
+  // Какой браузер открыл страницу
+  const ua = navigator.userAgent;
+  let br = 'другой браузер';
+  if (/YaBrowser/i.test(ua))       br = 'Яндекс.Браузер';
+  else if (/Edg\//i.test(ua))      br = 'Microsoft Edge';
+  else if (/Chrome\//i.test(ua))   br = 'Google Chrome';
+  else if (/Firefox\//i.test(ua))  br = 'Mozilla Firefox';
+  lines.push('🖥 Браузер: ' + br);
+
+  // Голоса
+  if ('speechSynthesis' in window) {
+    if (ruVoice) lines.push('✅ Голос найден: ' + ruVoice.name);
+    else {
+      const n = (window.speechSynthesis.getVoices() || []).length;
+      lines.push(n === 0
+        ? '⏳ Браузер загружает голоса… подожди секунду'
+        : '⚠️ Русский голос не найден — текст может молчать');
+    }
+  } else {
+    lines.push('❌ Этот браузер не умеет говорить');
+  }
+
+  // Ошибки синтеза речи (если были — покажем прямо здесь)
+  if (window.__lastSpeechError) lines.push('❌ Ошибка синтеза речи: ' + window.__lastSpeechError);
+
+  // Аудио-контекст (эффекты)
+  if (window.__audioTestResult) lines.push(window.__audioTestResult);   // результат прогона тона
+  else lines.push('🎵 Эффекты: проверишь после нажатия');
+
+  el.innerHTML = lines.join('<br>');
+}
+// Обновлять статус сразу и когда браузер дозагрузит голоса
+updateSoundStatus();
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.addEventListener('voiceschanged', updateSoundStatus);
+  setTimeout(updateSoundStatus, 1500);   // подстраховка через 1.5 секунды
+}
+
+// --- Прогон тестового тона: запоминаем, удалось ли реально поиграть звук ---
+function runAudioSelfTest() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) { window.__audioTestResult = '❌ Web Audio недоступен в этом браузере'; return; }
+    // Короткий тон прямо сейчас — если динамики есть, он слышен
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    g.gain.value = 0.15;
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    o.connect(g).connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.3);
+    window.__audioTestResult = ctx.state === 'running'
+      ? '✅ Звук: динамик должен был щёлкнуть'
+      : '⚠️ Звук: контекст «спит» (' + ctx.state + ')';
+  } catch(e) {
+    window.__audioTestResult = '❌ Ошибка звука: ' + e.message;
+  }
+  updateSoundStatus();
+}
+
+// --- Кнопка «Проверить звук» в меню: игра и голос за один нажатие ---
+function testSound() {
+  playSound('click');
+  runAudioSelfTest();                     // проверка тона + обновление статуса
+  playSound('win');                       // весёлая мелодия доказывает, что эффекты работают
+  setTimeout(() => speak('Привет! Я говорю. Звуки работают.'), 400);
+  // Показать панель диагностики: что найдено, а что нет
+  const st = document.getElementById('soundStatus');
+  if (st) st.style.display = 'block';
+  // Визуальная вспышка: даже без звука видно, что код отработал
+  const f = document.createElement('div');
+  f.style.cssText = 'position:fixed;inset:0;background:#FFD93D;opacity:0.5;z-index:999;pointer-events:none;transition:opacity .4s;';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => { f.style.opacity = '0'; });
+  setTimeout(() => f.remove(), 600);
+}
+
+// Создать звуковой объект с русским голосом + логированием ошибок
+function makeUtterance(text) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  if (ruVoice) u.voice = ruVoice;
+  u.rate  = 0.95;   // чуть медленнее — ребёнку понятнее
+  u.pitch = 1.15;   // чуть выше — дружелюбнее
+  // Диагностика: запоминаем ошибки синтеза, они выводятся в статусе звука
+  u.onstart = () => { window.__lastSpeechError = null; };
+  u.onerror = (e) => { window.__lastSpeechError = e.error || 'неизвестная'; updateSoundStatus(); };
+  return u;
+}
+
+// --- Готовая запись Silero (папка voices/), если генератор был запущен ---
+let currentVoice = null;   // ссылка на проигрываемый Audio (чтобы прерывать)
+
+// Оборвать всё, что сейчас говорит/играет
+function stopVoice() {
+  if (currentVoice) { try { currentVoice.pause(); currentVoice.currentTime = 0; } catch(e){} currentVoice = null; }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+// Возвращает Promise<boolean>: true — запись проиграна, false — записи нет.
+function playRecorded(text) {
+  const files = window.VOICE_FILES;
+  if (!files || !files[text]) return Promise.resolve(false);
+  return new Promise(resolve => {
+    try {
+      const a = new Audio(files[text]);
+      let settled = false;
+      const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+      a.onended  = () => done(true);
+      a.onerror  = () => done(false);            // файл битый/не найден
+      // страховка: если событие не пришло за 15 сек — считаем неудачей
+      setTimeout(() => done(false), 15000);
+      currentVoice = a;                          // чтобы можно было прервать
+      // ВАЖНО: play() резолвится в момент НАЧАЛА звука, а не конца.
+      // Поэтому по успеху НИЧЕГО не делаем — ждём onended/on.onerror.
+      a.play().catch(() => done(false));
+    } catch(e) { resolve(false); }
+  });
+}
+
+// --- Озвучка текста: сначала готовая запись, потом системный синтез ---
+function speak(text) {
+  if (!soundOn) return;
+  stopVoice();                                   // оборвать прошлую фразу
+  playRecorded(text).then(ok => {
+    if (ok || !soundOn) return;                  // запись есть — хватит
+    if (!('speechSynthesis' in window)) return;  // запасной путь
+    if (!ruVoice) pickRuVoice();
+    setTimeout(() => { if (soundOn) window.speechSynthesis.speak(makeUtterance(text)); }, 60);
+  });
+}
+
+// --- Очистка текста перед озвучкой: убираем эмодзи и значки ---
+function cleanSpeech(text) {
+  return (text || '')
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, ' ')
+    .replace(/=/g, ',')      // «Мат = победа» → читаем как «Мат, победа»
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// --- Озвучка списка фраз по очереди (для авточтения экрана) ---
+// Каждая фраза: готовая запись, иначе системный синтез.
+function speakQueue(texts) {
+  if (!soundOn) return;
+  stopVoice();
+  const items = texts.filter(Boolean);
+  let i = 0;
+  (function next() {
+    if (i >= items.length || !soundOn) return;          // конец или звук выключили
+    const text = items[i++];
+    playRecorded(text).then(ok => {
+      if (!soundOn) return;
+      if (ok) { next(); return; }                       // запись сыграна — дальше
+      if (!('speechSynthesis' in window)) return;
+      if (!ruVoice) pickRuVoice();
+      const u = makeUtterance(text);
+      u.onend = next;                                   // после синтеза — следующая
+      u.onerror = () => { window.__lastSpeechError = null; next(); }; // не мешаем очереди
+      window.speechSynthesis.speak(u);
+    });
+  })();
+}
+
+// --- Автоозвучка всех надписей открытого экрана ---
+function speakScreen(id) {
+  const scr = document.getElementById('screen-' + id);
+  if (!scr) return;
+  const sel = '.title-big, .section-title, .subtitle, .piece-name, .piece-desc, ' +
+              '.tip, .goal-card p, .game-info';
+  const texts = [...scr.querySelectorAll(sel)]
+    .filter(el => el.offsetParent !== null)              // только видимые элементы
+    .filter(el => !(el.hasAttribute && el.hasAttribute('data-nospeak'))) // без счётчиков
+    .map(el => cleanSpeech(el.textContent))
+    .filter(Boolean);
+  speakQueue(texts);
+}
+
+// --- Клик по любой надписи — повторить её вслух ---
+document.addEventListener('click', (e) => {
+  const el = e.target.closest(
+    '.title-big, .section-title, .subtitle, .piece-name, .piece-desc, .tip, .goal-card p, .game-info'
+  );
+  if (!el || !el.offsetParent) return;           // скрытые экраны пропускаем
+  if (el.hasAttribute && el.hasAttribute('data-nospeak')) return;  // счётчики не читаем
+  const t = cleanSpeech(el.textContent);
+  if (t) { playSound('click'); speak(t); }
+});
+
+// --- Короткие эффекты через Web Audio API (без внешних файлов) ---
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) { return null; }
+  }
+  // После первого касания контекст может быть «заморожен» — размораживаем
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// Проиграть короткий тон заданной частоты/длительности/типа
+function tone(freq, dur, type='sine', vol=0.15, when=0) {
+  if (!soundOn) return;
+  try {
+    const ctx = getAudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur + when);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime + when);
+    o.stop(ctx.currentTime + dur + when);
+  } catch(e) { /* тихо игнорируем, если аудио недоступно */ }
+}
+
+// Набор звуковых эффектов
+function playSound(kind) {
+  if (!soundOn) return;
+  switch(kind) {
+    case 'click':                    // обычный клик
+      tone(600, 0.08, 'square', 0.08);
+      break;
+    case 'move':                     // ход фигуры
+      tone(300, 0.1, 'sine', 0.12);
+      tone(450, 0.1, 'sine', 0.12, 0.08);
+      break;
+    case 'correct':                  // правильный ответ — весёлая мелодия
+      tone(523, 0.12, 'sine', 0.14);
+      tone(659, 0.12, 'sine', 0.14, 0.12);
+      tone(784, 0.18, 'sine', 0.14, 0.24);
+      break;
+    case 'wrong':                    // ошибка — мягкий низкий тон
+      tone(220, 0.25, 'triangle', 0.12);
+      tone(180, 0.3,  'triangle', 0.12, 0.1);
+      break;
+    case 'win':                      // победа — большая мелодия
+      tone(523, 0.15, 'sine', 0.16);
+      tone(659, 0.15, 'sine', 0.16, 0.15);
+      tone(784, 0.15, 'sine', 0.16, 0.30);
+      tone(1047,0.35, 'sine', 0.16, 0.45);
+      break;
+    case 'check':                    // шах — тревожный звон
+      tone(880, 0.15, 'square', 0.1);
+      tone(880, 0.15, 'square', 0.1, 0.2);
+      break;
+  }
+}
+
+// ============================================================
+// 2. НАВИГАЦИЯ
+// ============================================================
+const screens = ['menu','pieces','moves','goal','game','chess'];
+function show(id) {
+  screens.forEach(s => document.getElementById('screen-'+s).classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  stopVoice();   // оборвать прошлую озвучку (запись или синтез)
+  // Автоматически читаем все надписи нового экрана
+  setTimeout(() => speakScreen(id), 450);
+}
+function goMenu() { playSound('click'); show('menu'); }
+
+// ============================================================
+// 3. РАЗДЕЛ «ФИГУРЫ»
+// ============================================================
+const PIECES = [
+  { key:'pawn',   emoji:'♟️', name:'Пешка',  desc:'Это пешка. Она ходит на одну клетку вперёд.' },
+  { key:'rook',   emoji:'♜', name:'Ладья',  desc:'Это ладья. Она ходит по прямым линиям — вверх, вниз и вбок.' },
+  { key:'knight', emoji:'♞', name:'Конь',   desc:'Это конь. Он прыгает буквой Г и может перепрыгивать другие фигуры.' },
+  { key:'bishop', emoji:'♝', name:'Слон',   desc:'Это слон. Он ходит по диагоналям — косо.' },
+  { key:'queen',  emoji:'♛', name:'Ферзь',  desc:'Это ферзь. Самая сильная фигура! Ходит во все стороны.' },
+  { key:'king',   emoji:'♚', name:'Король', desc:'Это король. Ходит на одну клетку во все стороны. Его нужно беречь!' },
+];
+let pieceIndex = 0;
+
+function renderPiece() {
+  const p = PIECES[pieceIndex];
+  document.getElementById('pieceImg').textContent  = p.emoji;
+  document.getElementById('pieceName').textContent = p.name;
+  document.getElementById('pieceDesc').textContent = p.desc;
+}
+function nextPiece() {
+  playSound('click');
+  pieceIndex = (pieceIndex + 1) % PIECES.length;
+  renderPiece();
+  speakCurrentPiece();
+}
+function prevPiece() {
+  playSound('click');
+  pieceIndex = (pieceIndex - 1 + PIECES.length) % PIECES.length;
+  renderPiece();
+  speakCurrentPiece();
+}
+function speakCurrentPiece() {
+  playSound('click');
+  speak(PIECES[pieceIndex].desc);
+}
+function openPieces() {
+  playSound('click');
+  pieceIndex = 0;
+  renderPiece();
+  show('pieces');   // озвучка карточки — автоматически в show()
+}
+
+// ============================================================
+// 4. РАЗДЕЛ «КАК ХОДЯТ»
+//    Интерактивная доска 8×8: выбираешь фигуру,
+//    видишь подсвеченные клетки, кликаешь — фигура едет.
+// ============================================================
+// Простое представление доски: 8×8, клетка = {piece:'knight', color:'white'} | null
+let moveBoard = [];       // 2D массив 8×8
+let movePieceKey = 'knight';
+let moveSelected = null;  // {r, c}
+
+// Unicode-символы белых фигур
+const UNICODE = { pawn:'♙', rook:'♖', knight:'♘', bishop:'♗', queen:'♕', king:'♔' };
+
+// --- Вычислить возможные ходы для фигуры на клетке (r,c) ---
+// Возвращает массив [{r,c}, ...]. Упрощённо: без проверки шаха,
+// но с учётом «своих» фигур (нельзя ходить на своих).
+function computeMoves(board, r, c) {
+  const cell = board[r][c];
+  if (!cell) return [];
+  const res = [];
+  const rows = board.length, cols = board[0].length;
+  const isFriendly = (rr,cc) => board[rr][cc] && board[rr][cc].color === cell.color;
+
+  switch(cell.piece) {
+    case 'pawn':
+      // Пешка: вперёд на 1 (вверх для белых)
+      if (r-1 >= 0 && !board[r-1][c]) {
+        res.push({r:r-1, c});
+        // Первый шаг — на 2 клетки
+        if (r === 6 && !board[r-2][c]) res.push({r:r-2, c});
+      }
+      // Взятие по диагонали
+      [[r-1,c-1],[r-1,c+1]].forEach(([rr,cc]) => {
+        if (rr>=0 && cc>=0 && cc<cols && board[rr][cc] && board[rr][cc].color !== cell.color)
+          res.push({r:rr, c:cc});
+      });
+      break;
+
+    case 'rook':
+      addLine(board, r, c, -1, 0, res);
+      addLine(board, r, c,  1, 0, res);
+      addLine(board, r, c,  0,-1, res);
+      addLine(board, r, c,  0, 1, res);
+      break;
+
+    case 'bishop':
+      addLine(board, r, c, -1,-1, res);
+      addLine(board, r, c, -1, 1, res);
+      addLine(board, r, c,  1,-1, res);
+      addLine(board, r, c,  1, 1, res);
+      break;
+
+    case 'queen':
+      addLine(board, r, c, -1, 0, res);
+      addLine(board, r, c,  1, 0, res);
+      addLine(board, r, c,  0,-1, res);
+      addLine(board, r, c,  0, 1, res);
+      addLine(board, r, c, -1,-1, res);
+      addLine(board, r, c, -1, 1, res);
+      addLine(board, r, c,  1,-1, res);
+      addLine(board, r, c,  1, 1, res);
+      break;
+
+    case 'king':
+      for (let dr=-1; dr<=1; dr++)
+        for (let dc=-1; dc<=1; dc++) {
+          if (dr===0 && dc===0) continue;
+          const rr=r+dr, cc=c+dc;
+          if (rr>=0 && rr<rows && cc>=0 && cc<cols && !isFriendly(rr,cc))
+            res.push({r:rr, c:cc});
+        }
+      break;
+
+    case 'knight':
+      const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      jumps.forEach(([dr,dc]) => {
+        const rr=r+dr, cc=c+dc;
+        if (rr>=0 && rr<rows && cc>=0 && cc<cols && !isFriendly(rr,cc))
+          res.push({r:rr, c:cc});
+      });
+      break;
+  }
+  return res;
+}
+
+// Вспомогательная: «луч» — идём по направлению, пока клетки пустые,
+// останавливаемся перед чужой (можно съесть) и не заходим на своих.
+function addLine(board, r, c, dr, dc, res) {
+  const rows = board.length, cols = board[0].length;
+  const me = board[r][c].color;
+  let rr = r+dr, cc = c+dc;
+  while (rr>=0 && rr<rows && cc>=0 && cc<cols) {
+    if (board[rr][cc]) {
+      if (board[rr][cc].color !== me) res.push({r:rr, c:cc}); // можно съесть чужого
+      break;                                                  // дальше не идём
+    }
+    res.push({r:rr, c:cc});
+    rr += dr; cc += dc;
+  }
+}
+
+// Создать пустую доску нужного размера
+function makeEmptyBoard(n) {
+  return Array.from({length:n}, () => Array(n).fill(null));
+}
+
+// Отрисовать доску в DOM (общая функция для разделов «Как ходят», «Цель», «Игра»)
+function renderBoardDom(el, board, opts = {}) {
+  el.innerHTML = '';
+  el.style.gridTemplateColumns = `repeat(${board.length}, 1fr)`;
+  el.style.gridTemplateRows    = `repeat(${board.length}, 1fr)`;
+  el.classList.toggle('small', board.length <= 4);
+
+  for (let r=0; r<board.length; r++) {
+    for (let c=0; c<board[0].length; c++) {
+      const div = document.createElement('div');
+      div.className = 'cell ' + ((r+c)%2===0 ? 'light' : 'dark');
+      div.dataset.r = r;
+      div.dataset.c = c;
+      const cell = board[r][c];
+      if (cell) {
+        const span = document.createElement('span');
+        span.className = 'piece-emoji';
+        span.textContent = cell.emoji;
+        div.appendChild(span);
+      }
+      // подсветка возможного хода
+      if (opts.hints && opts.hints.some(h => h.r===r && h.c===c)) {
+        div.classList.add('hint');
+        div.addEventListener('click', () => opts.onHintClick && opts.onHintClick(r, c));
+      }
+      // клик по пустой подсвеченной клетке тоже ловим
+      el.appendChild(div);
+    }
+  }
+}
+
+// --- Инициализация раздела «Как ходят» ---
+function openMoves() {
+  playSound('click');
+  buildMovePicker();
+  initMovesBoard();
+  show('moves');
+}
+
+function buildMovePicker() {
+  const picker = document.getElementById('movePicker');
+  picker.innerHTML = '';
+  PIECES.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'pick-btn' + (p.key===movePieceKey ? ' active' : '');
+    b.textContent = p.emoji;
+    b.title = p.name;
+    b.addEventListener('click', () => {
+      playSound('click');
+      movePieceKey = p.key;
+      initMovesBoard();
+      buildMovePicker();
+      const desc = PIECES.find(x=>x.key===p.key).desc;
+      document.getElementById('movesTip').textContent = desc;
+      speak(desc);
+    });
+    picker.appendChild(b);
+  });
+}
+
+function initMovesBoard() {
+  // Расставляем одну выбранную фигуру в центре доски
+  moveBoard = makeEmptyBoard(8);
+  const p = PIECES.find(x => x.key===movePieceKey);
+  const r = 4, c = 3;
+  moveBoard[r][c] = { piece: p.key, emoji: p.emoji, color:'white' };
+  moveSelected = { r, c };
+  const hints = computeMoves(moveBoard, r, c);
+  renderBoardDom(document.getElementById('movesBoard'), moveBoard, {
+    hints,
+    onHintClick: (rr, cc) => handleMoveClick(rr, cc)
+  });
+}
+
+function handleMoveClick(r, c) {
+  // Правильный ход: двигаем фигуру
+  playSound('correct');
+  const { r: sr, c: sc } = moveSelected;
+  moveBoard[r][c] = moveBoard[sr][sc];
+  moveBoard[sr][sc] = null;
+  moveSelected = { r, c };
+  const hints = computeMoves(moveBoard, r, c);
+  renderBoardDom(document.getElementById('movesBoard'), moveBoard, {
+    hints,
+    onHintClick: (rr, cc) => handleMoveClick(rr, cc)
+  });
+  const p = PIECES.find(x => x.key===movePieceKey);
+  speak('Молодец! ' + p.name + ' сходил.');
+}
+
+// ============================================================
+// 5. РАЗДЕЛ «ЦЕЛЬ ИГРЫ» — демонстрация шаха и мата
+// ============================================================
+let goalBoardState = [];
+let goalTimer = null;
+
+function openGoal() {
+  playSound('click');
+  show('goal');     // тексты карточки читаются автоматически в show()
+  document.getElementById('goalBoard').style.display = 'none';
+}
+
+// Мини-пример: доска 5×5, ферзь и чёрный король.
+// Шах: ферзь ставит короля «под удар».
+function demoShah() {
+  playSound('click');
+  clearInterval(goalTimer);
+  const N = 5;
+  goalBoardState = makeEmptyBoard(N);
+
+  // Сцена 1: расстановка
+  goalBoardState[4][0] = { piece:'queen',  emoji:'♕', color:'white' };
+  goalBoardState[0][4] = { piece:'king',   emoji:'♚', color:'black' };
+  drawGoalBoard();
+  speak('Король стоит здесь. А теперь ферзь пойдёт сюда.');
+
+  // Сцена 2 (через 2 сек): ферзь нападает на короля — шах
+  goalTimer = setTimeout(() => {
+    goalBoardState = makeEmptyBoard(N);
+    goalBoardState[1][3] = { piece:'queen', emoji:'♕', color:'white' };  // рядом по диагонали с королём
+    goalBoardState[0][4] = { piece:'king',  emoji:'♚', color:'black' };
+    drawGoalBoard(true);
+    playSound('check');
+    speak('Шах! Королю грозит опасность. Король должен убежать.');
+  }, 2200);
+}
+
+// Мат: король в углу, ферзь контролирует все пути к бегству — королю некуда идти.
+function demoMat() {
+  playSound('click');
+  clearInterval(goalTimer);
+  const N = 5;
+  goalBoardState = makeEmptyBoard(N);
+  // Король в углу (0,4). Ферзь так, что бьёт все свободные соседние клетки
+  // и его защищает «стена» (условно — используем двух ферзей для наглядности).
+  goalBoardState[0][4] = { piece:'king', emoji:'♚', color:'black' };
+  goalBoardState[2][3] = { piece:'queen',emoji:'♕', color:'white' }; // бьёт (0,4),(1,4),(2,4),(1,3)…
+  goalBoardState[3][2] = { piece:'queen',emoji:'♕', color:'white' }; // добивает оставшиеся пути
+  drawGoalBoard(true);
+  playSound('check');
+  speak('Мат! Королю некуда бежать. Это победа! 🎉');
+}
+
+function drawGoalBoard(shah = false) {
+  const el = document.getElementById('goalBoard');
+  el.style.display = 'grid';
+  renderBoardDom(el, goalBoardState);
+  if (shah) {
+    // Подсветим короля красным — «опасность»
+    el.querySelectorAll('.cell').forEach(cell => {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if (goalBoardState[r][c] && goalBoardState[r][c].piece==='king') {
+        cell.style.background = '#FFCDD2';
+      }
+    });
+  }
+}
+
+// ============================================================
+// 6. МИНИ-ИГРА «ПОЙМАЙ КОРОЛЯ»
+//    Доска растёт: 4×4 → 5×5 → 6×6.
+//    Игрок ходит ферзём и должен поставить чёрному королю мат.
+// ============================================================
+let gameBoardArr = [];
+let gameN = 4;                 // размер доски
+let gameLevel = 1;
+let gameWins = 0;
+let gameSelected = null;       // выбранный ферзь {r,c}
+let gameOver = false;
+
+function openGame() {
+  playSound('click');
+  resetGame();
+  show('game');     // подсказка читается автоматически в show()
+}
+
+function resetGame() {
+  playSound('click');
+  gameSelected = null;
+  gameOver = false;
+  buildGameBoard();
+  document.getElementById('gameLevel').textContent = gameLevel;
+  document.getElementById('gameWins').textContent  = gameWins;
+  document.getElementById('gameTip').textContent = 'Сходи ферзём и поймай короля!';
+  document.getElementById('winOverlay').classList.remove('show');
+}
+
+function buildGameBoard() {
+  gameN = gameLevel <= 2 ? 4 : (gameLevel <= 5 ? 5 : 6);
+  gameBoardArr = makeEmptyBoard(gameN);
+
+  // Ферзь игрока — в левом нижнем углу
+  gameBoardArr[gameN-1][0] = { piece:'queen', emoji:'♕', color:'white' };
+  // Чёрный король — в правом верхнем углу
+  gameBoardArr[0][gameN-1] = { piece:'king',  emoji:'♚', color:'black' };
+
+  drawGameBoard();
+}
+
+function drawGameBoard() {
+  const el = document.getElementById('gameBoard');
+  const hints = gameSelected ? computeMoves(gameBoardArr, gameSelected.r, gameSelected.c) : [];
+  renderBoardDom(el, gameBoardArr, {
+    hints,
+    onHintClick: (r,c) => gameMove(r,c)
+  });
+
+  // Клик по ферзу — выбрать его
+  el.querySelectorAll('.cell').forEach(cell => {
+    const r = +cell.dataset.r, c = +cell.dataset.c;
+    const cl = gameBoardArr[r][c];
+    if (cl && cl.piece === 'queen' && cl.color === 'white') {
+      cell.style.cursor = 'pointer';
+      cell.addEventListener('click', () => {
+        if (gameOver) return;
+        playSound('click');
+        gameSelected = { r, c };
+        document.getElementById('gameTip').textContent = 'Теперь нажми на подсвеченную клетку.';
+        drawGameBoard();
+      });
+    }
+  });
+}
+
+function gameMove(r, c) {
+  if (gameOver || !gameSelected) return;
+  const { r: sr, c: sc } = gameSelected;
+
+  // Если целевая клетка — чёрный король: он «пойман». Это победа!
+  // В мини-игре цель упрощена до «поймай одинокого короля»: настоящий мат
+  // ферзём без поддержки невозможен (ферзь не может заматовать одного короля),
+  // поэтому ловля короля и есть победа — так и задумано для обучения.
+  const target = gameBoardArr[r][c];
+  if (target && target.piece === 'king' && target.color === 'black') {
+    gameBoardArr[sr][sc] = null;
+    gameBoardArr[r][c] = { piece:'queen', emoji:'♕', color:'white' };
+    drawGameBoard();
+    winRound();
+    return;
+  }
+
+  // Обычный ход ферзём
+  playSound('move');
+  gameBoardArr[r][c] = gameBoardArr[sr][sc];
+  gameBoardArr[sr][sc] = null;
+  gameSelected = { r, c };
+  document.getElementById('gameTip').textContent = 'Хорошо! Теперь поймай короля.';
+  drawGameBoard();
+}
+
+// Примечание: раньше здесь была функция isCheckmate(), которая требовала
+// «настоящего мата». Она была удалена как источник бага: ферзь в одиночку
+// не может заматовать одинокого короля, поэтому проверка никогда не
+// давала победу. Теперь поймать короля = победа.
+function winRound() {
+  gameOver = true;
+  gameWins++;
+  document.getElementById('gameWins').textContent = gameWins;
+  playSound('win');
+  speak('Ура! Ты поймал короля! Молодец!');
+  spawnConfetti();
+  setTimeout(() => document.getElementById('winOverlay').classList.add('show'), 500);
+}
+
+function nextRound() {
+  gameLevel++;
+  playSound('click');
+  resetGame();
+}
+
+// Конфетти — маленькие эмодзи, летящие сверху
+function spawnConfetti() {
+  const emojis = ['🎉','⭐','🎈','🎊','✨','💛','💙','💚'];
+  for (let i=0; i<18; i++) {
+    const s = document.createElement('div');
+    s.className = 'confetti';
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = (1.5 + Math.random()*1.5) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 3200);
+  }
+}
+
+// ============================================================
+// 7. ПАРТИЯ С КОМПЬЮТЕРОМ (упрощённые шахматы)
+// ============================================================
+// Правила упрощены для ребёнка: без рокировки, без взятия на проходе,
+// превращение пешки — автоматически в ферзя. Победа: мат или сдача.
+// Ходы с подсказками, легальные ходы (нельзя оставить свой король под шахом).
+
+const CH_GLYPH = { king:'♚', queen:'♛', rook:'♜', bishop:'♝', knight:'♞', pawn:'♟' };
+const CH_RU_NAME = { pawn:'пешкой', knight:'конём', bishop:'слоном', rook:'ладьёй', queen:'ферзём', king:'королём' };
+const CH_VAL   = { pawn:100, knight:320, bishop:330, rook:500, queen:900, king:0 };
+const CH_MATE  = 100000;
+
+let chBoard   = null;    // 8×8, клетка = {piece,color} или null
+let chTurn    = 'white'; // чей ход
+let chSel     = null;    // выбранная клетка {r,c}
+let chThinking = false;  // компьютер «думает»
+let chOver    = false;   // партия окончена
+let chLevel   = 1;       // 1 лёгкий, 2 средний, 3 сложный
+let chWins = 0, chLosses = 0;
+let chQuiet   = 0;       // полуходы без взятий и ходов пешками (правило 50 ходов)
+let chLastMove = null;   // последний ход {fr,fc,tr,tc} — для подсветки «откуда/куда»
+let chAnimCleanup = null;// отмена летящей анимации фигуры
+
+const other = c => c === 'white' ? 'black' : 'white';
+
+// --- Начальная расстановка ---
+function chInitBoard() {
+  const back = ['rook','knight','bishop','queen','king','bishop','knight','rook'];
+  const b = Array.from({length:8}, () => Array(8).fill(null));
+  for (let c=0; c<8; c++) {
+    b[0][c] = { piece:back[c], color:'black' };
+    b[1][c] = { piece:'pawn',   color:'black' };
+    b[6][c] = { piece:'pawn',   color:'white' };
+    b[7][c] = { piece:back[c], color:'white' };
+  }
+  return b;
+}
+
+// --- Сырые (не проверяющие шах) ходы фигуры на (r,c) → [{tr,tc}] ---
+function chPseudo(b, r, c) {
+  const cell = b[r][c];
+  if (!cell) return [];
+  const color = cell.color;
+  const out = [];
+  const add = (tr,tc) => {
+    if (tr<0||tr>7||tc<0||tc>7) return;
+    const t = b[tr][tc];
+    if (!t || t.color !== color) out.push({tr,tc});
+  };
+  const slide = dirs => {
+    for (const [dr,dc] of dirs) {
+      let tr=r+dr, tc=c+dc;
+      while (tr>=0 && tr<8 && tc>=0 && tc<8) {
+        const t = b[tr][tc];
+        if (!t) out.push({tr,tc});
+        else { if (t.color !== color) out.push({tr,tc}); break; }
+        tr+=dr; tc+=dc;
+      }
+    }
+  };
+  const straight = [[-1,0],[1,0],[0,-1],[0,1]];
+  const diag     = [[-1,-1],[-1,1],[1,-1],[1,1]];
+
+  switch (cell.piece) {
+    case 'pawn': {
+      const dir = color === 'white' ? -1 : 1;
+      const startRow = color === 'white' ? 6 : 1;
+      const r1 = r + dir;
+      if (r1>=0 && r1<8 && !b[r1][c]) {
+        out.push({tr:r1, tc:c});
+        const r2 = r + 2*dir;
+        if (r === startRow && !b[r2][c]) out.push({tr:r2, tc:c});
+      }
+      for (const dc of [-1,1]) {
+        const tr=r+dir, tc=c+dc;
+        if (tr>=0 && tr<8 && tc>=0 && tc<8 && b[tr][tc] && b[tr][tc].color !== color)
+          out.push({tr,tc});
+      }
+      break;
+    }
+    case 'knight':
+      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        .forEach(([dr,dc]) => add(r+dr, c+dc));
+      break;
+    case 'king':
+      for (let dr=-1; dr<=1; dr++)
+        for (let dc=-1; dc<=1; dc++)
+          if (dr||dc) add(r+dr, c+dc);
+      break;
+    case 'bishop': slide(diag); break;
+    case 'rook':   slide(straight); break;
+    case 'queen':  slide(diag.concat(straight)); break;
+  }
+  return out;
+}
+
+// --- Клон доски с ходом (автоферзь на последней линии) ---
+function chMake(b, fr, fc, tr, tc) {
+  const nb = b.map(row => row.map(x => x ? {...x} : null));
+  const piece = nb[fr][fc];
+  nb[tr][tc] = piece;
+  nb[fr][fc] = null;
+  if (piece.piece === 'pawn' && (tr === 0 || tr === 7))
+    nb[tr][tc] = { piece:'queen', color:piece.color };
+  return nb;
+}
+
+// --- Атакуется ли клетка (r,c) фигурами цвета by ---
+function chAttacked(b, r, c, by) {
+  // пешки
+  const pdir = by === 'white' ? 1 : -1; // откуда бьёт пешка
+  for (const dc of [-1,1]) {
+    const rr = r + pdir, cc = c + dc;
+    if (rr>=0 && rr<8 && cc>=0 && cc<8) {
+      const p = b[rr][cc];
+      if (p && p.piece==='pawn' && p.color===by) return true;
+    }
+  }
+  // кони
+  for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    const rr=r+dr, cc=c+dc;
+    if (rr>=0&&rr<8&&cc>=0&&cc<8) { const p=b[rr][cc]; if (p && p.color===by && p.piece==='knight') return true; }
+  }
+  // король
+  for (let dr=-1; dr<=1; dr++)
+    for (let dc=-1; dc<=1; dc++) {
+      if (!dr && !dc) continue;
+      const rr=r+dr, cc=c+dc;
+      if (rr>=0&&rr<8&&cc>=0&&cc<8) { const p=b[rr][cc]; if (p && p.color===by && p.piece==='king') return true; }
+    }
+  // ладья/ферзь по прямым
+  const rays = (dirs, ok) => {
+    for (const [dr,dc] of dirs) {
+      let rr=r+dr, cc=c+dc;
+      while (rr>=0&&rr<8&&cc>=0&&cc<8) {
+        const p=b[rr][cc];
+        if (p) { if (p.color===by && ok(p.piece)) return true; break; }
+        rr+=dr; cc+=dc;
+      }
+    }
+    return false;
+  };
+  if (rays([[-1,0],[1,0],[0,-1],[0,1]], x => x==='rook'||x==='queen')) return true;
+  // слон/ферзь по диагоналям
+  if (rays([[-1,-1],[-1,1],[1,-1],[1,1]], x => x==='bishop'||x==='queen')) return true;
+  return false;
+}
+
+function chFindKing(b, color) {
+  for (let r=0; r<8; r++)
+    for (let c=0; c<8; c++)
+      if (b[r][c] && b[r][c].piece==='king' && b[r][c].color===color) return {r,c};
+  return null;
+}
+function chCheck(b, color) {
+  const k = chFindKing(b, color);
+  return k ? chAttacked(b, k.r, k.c, other(color)) : false;
+}
+
+// --- Легальные ходы фигуры (не оставляют свой король под шахом) ---
+function chMovesFrom(b, fr, fc) {
+  const cell = b[fr][fc];
+  if (!cell) return [];
+  const res = [];
+  for (const m of chPseudo(b, fr, fc)) {
+    const nb = chMake(b, fr, fc, m.tr, m.tc);
+    if (!chCheck(nb, cell.color)) res.push({fr, fc, tr:m.tr, tc:m.tc});
+  }
+  return res;
+}
+function chAllMoves(b, color) {
+  const res = [];
+  for (let r=0; r<8; r++)
+    for (let c=0; c<8; c++)
+      if (b[r][c] && b[r][c].color===color)
+        res.push(...chMovesFrom(b, r, c));
+  return res;
+}
+
+// --- Оценка позиции (с точки зрения белых) ---
+function chEval(b) {
+  let s = 0;
+  for (let r=0; r<8; r++)
+    for (let c=0; c<8; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+      let v = CH_VAL[p.piece];
+      const adv = p.color==='white' ? (7-r) : r;        // продвижение к вражескому краю
+      const center = (3.5 - Math.abs(c-3.5)) + (3.5 - Math.abs(r-3.5)); // 0..7
+      if (p.piece==='pawn')       v += adv*8 + center*2;
+      else if (p.piece==='knight') v += center*4;
+      else if (p.piece==='bishop') v += center*3;
+      else if (p.piece==='rook')   v += adv*1;
+      else if (p.piece==='king')   v += -center*5; // король держится подальше от центра
+      s += p.color==='white' ? v : -v;
+    }
+  return s;
+}
+function chEvalFor(b, color) {
+  if (chInsufficient(b)) return 0;   // К против К и т.п. — ничья: ценность позиции 0
+  return color==='white' ? chEval(b) : -chEval(b);
+}
+
+// --- Negamax с альфа-бета отсечением ---
+let chNodes = 0, chLimit = 0, chDeadline = 0, chAborted = false;
+function chNegamax(b, depth, alpha, beta, color, ply) {
+  chNodes++;
+  if ((chNodes & 1023) === 0 && Date.now() > chDeadline) { chAborted = true; }
+  if (chAborted) return chEvalFor(b, color);
+  if (depth <= 0) {
+    // Лист поиска: видели пат/мат «на горизонте» и ничью по недостатку материала.
+    // Без этого лёгкий уровень «делал пат» и разменивался до К против К.
+    if (chInsufficient(b)) return 0;
+    if (!chAllMoves(b, color).length) return chCheck(b, color) ? -CH_MATE + ply : 0;
+    return chEvalFor(b, color);
+  }
+  const moves = chAllMoves(b, color);
+  if (!moves.length) return chCheck(b, color) ? -CH_MATE + ply : 0;
+  chOrder(b, moves);
+  let best = -Infinity;
+  for (const m of moves) {
+    const nb = chMake(b, m.fr, m.fc, m.tr, m.tc);
+    const sc = -chNegamax(nb, depth-1, -beta, -alpha, other(color), ply+1);
+    if (sc > best) best = sc;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+    if (chAborted) break;
+  }
+  return best;
+}
+
+// Ходы с взятиями вперёд (ускоряет отсечение)
+function chOrder(b, moves) {
+  moves.sort((a,z) => chScore(b,z) - chScore(b,a));
+}
+function chScore(b, m) {
+  const victim = b[m.tr][m.tc];
+  const attacker = b[m.fr][m.fc];
+  if (!victim) return 0;
+  return CH_VAL[victim.piece]*10 - CH_VAL[attacker.piece];
+}
+
+// --- Лучший ход компьютера (уровень влияет на глубину и «слабость») ---
+function chBestMove(color, level) {
+  const moves = chAllMoves(chBoard, color);
+  if (!moves.length) return null;
+  const depth = level === 1 ? 1 : (level === 2 ? 2 : 3);
+  chNodes = 0; chAborted = false;
+  chDeadline = Date.now() + (level===1 ? 400 : level===2 ? 900 : 1600);
+  chOrder(chBoard, moves);
+  const scored = [];
+  let best = -Infinity;
+  for (const m of moves) {
+    const nb = chMake(chBoard, m.fr, m.fc, m.tr, m.tc);
+    const sc = -chNegamax(nb, depth-1, -Infinity, Infinity, other(color), 1);
+    scored.push({m, sc});
+    if (sc > best) best = sc;
+  }
+  // «Слабость» уровней: лёгкий часто играет наугад, средний иногда
+  // пропускает лучшие ходы (допуск 300 — примерно «одна фигура»).
+  const pool = scored.filter(x => x.sc >= best - (level===1 ? 250 : level===2 ? 300 : 0));
+  if (level === 1 && Math.random() < 0.45) return moves[Math.floor(Math.random()*moves.length)];
+  if (level === 2 && Math.random() < 0.20) return moves[Math.floor(Math.random()*moves.length)];
+  return pool[Math.floor(Math.random()*pool.length)].m;
+}
+
+// --- Компьютер признаёт поражение, если у игрока решающий перевес ---
+// Ребёнок обычно съедает все фигуры, но матовать ещё не умеет — партия тогда
+// тянется до ничьей. Честная сдача превращает такие партии в заслуженную победу.
+// Сдаёмся, когда у компьютера не осталось ладьи/ферзя и игрок впереди минимум
+// на ладью (500 пунктов материала).
+function chShouldResign() {
+  if (!chBoard) return false;
+  let w = 0, b = 0, bMax = 0;
+  for (let r=0; r<8; r++) for (let c=0; c<8; c++) {
+    const p = chBoard[r][c];
+    if (!p || p.piece === 'king') continue;
+    if (p.color === 'white') w += CH_VAL[p.piece];
+    else {
+      b += CH_VAL[p.piece];
+      if (CH_VAL[p.piece] > bMax) bMax = CH_VAL[p.piece];
+    }
+  }
+  return (w - b) >= 500 && bMax <= 330;
+}
+
+// ============================================================
+// Интерфейс партии
+// ============================================================
+function chStatus(txt, thinking) {
+  const el = document.getElementById('chessStatus');
+  if (!el) return;
+  el.textContent = txt;
+  el.classList.toggle('thinking', !!thinking);
+}
+
+function renderChessBoard() {
+  const el = document.getElementById('chessBoard');
+  if (!el || !chBoard) return;
+  el.style.gridTemplateColumns = 'repeat(8,1fr)';
+  el.style.gridTemplateRows    = 'repeat(8,1fr)';
+  el.innerHTML = '';
+  const hints = (chSel && !chThinking && !chOver && chTurn==='white')
+    ? chMovesFrom(chBoard, chSel.r, chSel.c).map(m => ({r:m.tr, c:m.tc}))
+    : [];
+  const kingInCheck = chCheck(chBoard, chTurn) ? chFindKing(chBoard, chTurn) : null;
+
+  for (let r=0; r<8; r++)
+    for (let c=0; c<8; c++) {
+      const div = document.createElement('div');
+      div.className = 'cell ' + ((r+c)%2===0 ? 'light' : 'dark');
+      if (chSel && chSel.r===r && chSel.c===c) div.classList.add('selected');
+      if (kingInCheck && kingInCheck.r===r && kingInCheck.c===c) div.classList.add('in-check');
+      // подсветка «откуда» и «куда» последнего хода — видно, что сделал компьютер
+      if (chLastMove) {
+        if (chLastMove.fr===r && chLastMove.fc===c) div.classList.add('last-from');
+        if (chLastMove.tr===r && chLastMove.tc===c) div.classList.add('last-to');
+      }
+      const cell = chBoard[r][c];
+      if (cell) {
+        const span = document.createElement('span');
+        span.className = 'chess-piece ' + (cell.color==='white' ? 'w' : 'b');
+        span.textContent = CH_GLYPH[cell.piece];
+        div.appendChild(span);
+      }
+      if (hints.some(h => h.r===r && h.c===c)) {
+        div.classList.add('hint');
+        if (cell) div.classList.add('occupied');
+      }
+      div.addEventListener('click', () => onChessCell(r, c));
+      el.appendChild(div);
+    }
+}
+
+// ============================================================
+// АНИМАЦИЯ ХОДА: фигура плавно скользит от старой клетки к новой
+// ============================================================
+// Останавливает текущую анимацию (если партия началась заново и т.п.)
+function chCancelAnim() {
+  if (chAnimCleanup) { try { chAnimCleanup(); } catch(e){} chAnimCleanup = null; }
+}
+
+// Показать полёт фигуры при ходе mv. Безопасна в тестах: если доски нет
+// на экране (прямоугольники нулевые) — просто ничего не делает.
+function chAnimateMove(mv) {
+  try {
+    chCancelAnim();
+    const el = document.getElementById('chessBoard');
+    if (!el || !el.children || el.children.length < 64) return;
+    const fromDiv = el.children[mv.fr*8 + mv.fc];
+    const toDiv   = el.children[mv.tr*8 + mv.tc];
+    if (!fromDiv || !toDiv || !fromDiv.getBoundingClientRect) return;
+    const r1 = fromDiv.getBoundingClientRect();
+    const r2 = toDiv.getBoundingClientRect();
+    if (!r1 || !r2 || !r1.width || !r2.width) return;   // скрытая доска / тестовый стенд
+    const span = toDiv.querySelector('.chess-piece');
+    if (!span) return;
+
+    // копия фигуры, летящая поверх доски
+    const ghost = document.createElement('div');
+    ghost.className = 'move-ghost';
+    ghost.style.left   = r1.left + 'px';
+    ghost.style.top    = r1.top + 'px';
+    ghost.style.width  = r1.width + 'px';
+    ghost.style.height = r1.height + 'px';
+    if (window.getComputedStyle) ghost.style.fontSize = getComputedStyle(span).fontSize;
+    ghost.appendChild(span.cloneNode(true));
+    document.body.appendChild(ghost);
+
+    // настоящую фигуру на клетке прибытия прячем, пока летит копия
+    span.classList.add('anim-hidden');
+
+    const finish = () => {
+      try { ghost.remove(); } catch(e) {}
+      try { span.classList.remove('anim-hidden'); } catch(e) {}
+      chAnimCleanup = null;
+    };
+    chAnimCleanup = finish;
+    ghost.addEventListener('transitionend', finish);
+    setTimeout(finish, 420);   // страховка, если transitionend не придёт
+
+    // на следующем кадре задаём сдвиг — CSS-transition везёт фигуру к цели
+    requestAnimationFrame(() => {
+      ghost.style.transform = 'translate(' + (r2.left - r1.left) + 'px,' + (r2.top - r1.top) + 'px)';
+    });
+  } catch(e) { /* анимация не удалась — игра не должна из-за этого ломаться */ }
+}
+
+function onChessCell(r, c) {
+  if (chThinking || chOver || chTurn !== 'white') return;
+  // клик по подсвеченной клетке — ход
+  if (chSel) {
+    const mv = chMovesFrom(chBoard, chSel.r, chSel.c)
+                 .find(m => m.tr===r && m.tc===c);
+    if (mv) { chPlayerMove(mv); return; }
+  }
+  const cell = chBoard[r][c];
+  if (cell && cell.color === 'white') {
+    chSel = { r, c };
+    playSound('click');
+    renderChessBoard();
+    return;
+  }
+  chSel = null;
+  renderChessBoard();
+}
+
+// Полуходы без взятий и ходов пешками — для ничьей «долгая игра» (правило 50 ходов)
+function chTickQuiet(mv) {
+  const target = chBoard[mv.tr][mv.tc];
+  const mover  = chBoard[mv.fr][mv.fc];
+  const quiet  = !target && mover && mover.piece !== 'pawn';
+  chQuiet = quiet ? chQuiet + 1 : 0;
+}
+
+function chPlayerMove(mv) {
+  playSound('move');
+  chTickQuiet(mv);
+  chBoard = chMake(chBoard, mv.fr, mv.fc, mv.tr, mv.tc);
+  chSel = null;
+  chLastMove = mv;
+  renderChessBoard();
+  if (chEndIfOver('black')) return;
+  if (chQuiet >= 100) { chFinish('draw', 'quiet'); return; }
+  chTurn = 'black';
+  renderChessBoard();
+  chAnimateMove(mv);
+  // компьютер думает
+  chThinking = true;
+  chStatus('🤖 Компьютер думает...', true);
+  setTimeout(chComputerTurn, 70);
+}
+
+function chComputerTurn() {
+  if (chOver) return;
+  // Игрок добился решающего перевеса — компьютер честно сдаётся
+  if (chShouldResign()) { chFinish('win', 'resign'); return; }
+  const mv = chBestMove('black', chLevel);
+  chThinking = false;
+  if (mv) {
+    chTickQuiet(mv);
+    chBoard = chMake(chBoard, mv.fr, mv.fc, mv.tr, mv.tc);
+    chLastMove = mv;
+    playSound('move');
+  }
+  chTurn = 'white';
+  renderChessBoard();
+  if (mv) chAnimateMove(mv);   // плавный полёт фигуры: видно, куда сходил компьютер
+  if (chEndIfOver('white')) return;
+  if (chQuiet >= 100) { chFinish('draw', 'quiet'); return; }
+  if (chCheck(chBoard, 'white')) {
+    chStatus('⚠️ Шах! Твой ход');
+    speak('Шах! Твой ход');
+  } else {
+    chStatus('Твой ход');
+    // Ребёнок часто не понимает, куда сходил компьютер, — назовём фигуру вслух
+    const moved = mv ? chBoard[mv.tr][mv.tc] : null;
+    if (moved) speak('Компьютер сходил ' + CH_RU_NAME[moved.piece] + '.');
+  }
+}
+
+// Проверка конца партии для color, который только что должен был ходить
+function chEndIfOver(color) {
+  if (chOver) return true;
+  // Недостаточно материала для мата → ничья (король против короля и т.п.)
+  if (chInsufficient()) { chFinish('draw', 'insufficient'); return true; }
+  const moves = chAllMoves(chBoard, color);
+  if (moves.length) return false;
+  if (chCheck(chBoard, color)) {
+    // мат — выигрывает другой цвет
+    if (color === 'black') chFinish('win');
+    else                   chFinish('lose');
+  } else {
+    chFinish('draw', 'stalemate'); // пат
+  }
+  return true;
+}
+
+// Недостаточно материала для мата → ничья (король против короля и т.п.)
+// b можно передать явно (поиск ИИ считает на клонах доски), по умолчанию — chBoard.
+function chInsufficient(b) {
+  b = b || chBoard;
+  const pieces = [];
+  for (let r=0; r<8; r++) for (let c=0; c<8; c++)
+    if (b[r][c] && b[r][c].piece !== 'king') pieces.push(b[r][c]);
+  if (pieces.length === 0) return true;
+  if (pieces.length === 1 &&
+      (pieces[0].piece==='bishop' || pieces[0].piece==='knight')) return true;
+  return false;
+}
+
+function chFinish(result, reason) {
+  if (chOver) return;   // уже закончена — не считаем повторно
+  chOver = true;
+  chThinking = false;
+  chStatus('Партия окончена');
+  let emoji, title, text, snd;
+  if (result === 'win') {
+    chWins++; emoji='🎉'; title='Ты выиграл!'; snd='win'; spawnConfetti();
+    if (reason === 'resign') {
+      // Компьютер сдался: у ребёнка решающий перевес, а матовать он ещё не умеет
+      text = 'Компьютер сдался — у тебя решающий перевес!';
+      speak('Компьютер сдался. Ты выиграл! Молодец!');
+    } else {
+      text = 'Мат! Компьютер пал. Молодец!';
+      speak('Мат! Ты выиграл партию. Молодец!');
+    }
+  } else if (result === 'lose') {
+    chLosses++; emoji='🤖'; title='Компьютер победил'; text='Это мат твоему королю. Ещё разок?';
+    snd='wrong'; speak('Мат. Компьютер победил. Попробуй ещё.');
+  } else {
+    emoji='🤝'; title='Ничья!'; snd='move';
+    if (reason === 'insufficient') {
+      text = 'Фигуры закончились — некем матовать.';
+      speak('Ничья. Фигуры закончились.');
+    } else if (reason === 'quiet') {
+      text = 'Долгая партия: 50 ходов без взятий и ходов пешками.';
+      speak('Ничья. Долгая игра.');
+    } else {
+      text = 'Пат — ходить некуда, но король в безопасности.';
+      speak('Ничья. Пат — ходить некуда.');
+    }
+  }
+  document.getElementById('chessScore').textContent = chWins + ' : ' + chLosses;
+  playSound(snd);
+  document.getElementById('chessOverlayEmoji').textContent  = emoji;
+  document.getElementById('chessOverlayTitle').textContent  = title;
+  document.getElementById('chessOverlayText').textContent   = text;
+  renderChessBoard();
+  setTimeout(() => document.getElementById('chessOverlay').classList.add('show'), 400);
+}
+
+function newChessGame() {
+  playSound('click');
+  chCancelAnim();                 // остановить летящую фигуру от прошлой партии
+  document.getElementById('chessOverlay').classList.remove('show');
+  chBoard = chInitBoard();
+  chTurn = 'white';
+  chSel = null;
+  chThinking = false;
+  chOver = false;
+  chQuiet = 0;                    // счётчик «долгой игры» — с нуля
+  chLastMove = null;              // подсветка прошлого хода не нужна
+  chStatus('Твой ход');
+  renderChessBoard();
+}
+
+function openChess() {
+  playSound('click');
+  show('chess');                 // надписи читаются в show()
+  if (!chBoard) newChessGame();  // первая партия — сразу старт
+}
+
+function surrenderChess() {
+  if (chOver) return;
+  playSound('click');
+  chFinish('lose');
+}
+
+function chSetLevel(lv) {
+  chLevel = lv;
+  document.querySelectorAll('#levelPicker .lvl-btn').forEach(b => {
+    b.classList.toggle('active', +b.dataset.level === lv);
+  });
+  playSound('click');
+  if (chBoard) newChessGame();   // новая партия на новом уровне
+}
+
+// Выбор уровня
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#levelPicker .lvl-btn').forEach(b => {
+    b.addEventListener('click', () => chSetLevel(+b.dataset.level));
+  });
+});
+
+// ============================================================
+// ЗАПУСК: начальное озвучивание меню
+// ============================================================
+window.addEventListener('load', () => {
+  // Разблокировка аудии по первому взаимодействию (политика браузеров)
+  document.body.addEventListener('click', () => getAudioCtx(), { once:true });
+});
+</script>
+</body>
+</html>

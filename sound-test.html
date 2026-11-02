@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка звука</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background: linear-gradient(135deg,#FFD93D,#4FC3F7); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px; color:#37474F; }
+  h1 { font-size:34px; text-shadow:2px 2px 0 #fff; }
+  button { font-size:28px; font-weight:bold; padding:22px 34px; border:none; border-radius:22px; background:#81C784; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.15); margin:18px 0; min-height:70px; }
+  button:active { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.15); }
+  #out { background:#263238; color:#80CBC4; font-family:Consolas,monospace; font-size:16px; line-height:1.55; padding:16px 20px; border-radius:16px; max-width:720px; width:100%; white-space:pre-wrap; min-height:120px; }
+  .hint { font-size:19px; background:rgba(255,255,255,.85); padding:10px 18px; border-radius:16px; }
+</style>
+</head>
+<body>
+<h1>🔊 Проверка звука</h1>
+<p class="hint">Нажми кнопку и слушай: должен быть <b>писк</b> и <b>голос</b>.</p>
+<button id="btn">▶ Нажми и слушай</button>
+<pre id="out">Жду нажатия…</pre>
+<script>
+const out = document.getElementById('out');
+function log(s) { out.textContent += '\n' + s; }
+
+document.getElementById('btn').addEventListener('click', async () => {
+  out.textContent = 'Нажато! Проверяю…';
+
+  // 1. Какой браузер
+  const br = (navigator.userAgent.match(/YaBrowser\/[\d.]+|Chrome\/[\d.]+|Edg\/[\d.]+|Firefox\/[\d.]+/) || ['другой'])[0];
+  log('Браузер: ' + br);
+
+  // 2. Русские голоса
+  let voices = speechSynthesis.getVoices();
+  if (!voices.length) {
+    log('Голоса ещё грузятся — жду 2 секунды…');
+    await new Promise(r => setTimeout(r, 2000));
+    voices = speechSynthesis.getVoices();
+  }
+  const ru = voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
+  log('Голосов всего: ' + voices.length + ', русских: ' + ru.length);
+  ru.forEach(v => log('   русский: ' + v.name + ' (' + v.lang + ')'));
+  if (!ru.length) log('   ⚠️ русских голосов нет!');
+
+  // 3. Звуковой эффект (тон 440 Гц)
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    log('Аудио-контекст: ' + ctx.state);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    g.gain.value = 0.2;
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    o.connect(g).connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.5);
+    log('▶ Писк 440 Гц сыгран — если слышен, динамики работают');
+  } catch (e) {
+    log('❌ Ошибка звука: ' + e.message);
+  }
+
+  // 4. Голос
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance('Привет! Это тест голоса.');
+    u.lang = 'ru-RU';
+    if (ru[0]) u.voice = ru[0];
+    u.onstart = () => log('▶ Говорю: «Привет! Это тест голоса.»');
+    u.onend   = () => log('✅ Голос закончил говорить — всё работает!');
+    u.onerror = (e) => log('❌ Ошибка речи: ' + e.error);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    log('…жду событий синтеза речи (если ничего не произойдёт за 5 сек — голос молчит)');
+    setTimeout(() => log('⏱ Если над строкой нет «▶ Говорю» — браузер не запустил речь'), 5000);
+  } else {
+    log('❌ speechSynthesis не поддерживается');
+  }
+});
+</script>
+</body>
+</html>
