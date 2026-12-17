@@ -1,0 +1,42 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    name: Chess engine & UI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Engine unit checks
+        run: node _engine_checks.js
+      - name: UI flow
+        run: node _ui_flow.js
+      - name: Game flow outcomes
+        run: node _flow_test.js
+      - name: Full game simulation and AI timings
+        run: node _game_sim.js
+      - name: Independent rules judge
+        run: node _judge.js
+      - name: Fuzzing (30k positions)
+        run: node _fuzz.js
+
+  voice-coverage:
+    name: Voice coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check voice map and WAV files
+        run: python scripts/check_voices.py
